@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vražda v penzionu U Zlaté hvězdy</title>
+<style>
+:root{--bg:#fbf6ee;--fg:#2a1f1f;--card:#fff;--acc:#a4262c;--mut:#7a6a6a;--line:#e6dccb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1416;--fg:#f3e9e4;--card:#2a1f22;--acc:#e0646b;--mut:#b09a9a;--line:#433236;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1416;--fg:#f3e9e4;--card:#2a1f22;--acc:#e0646b;--mut:#b09a9a;--line:#433236;color-scheme:dark}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Georgia,serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;text-align:center;margin:8px 0 4px;color:var(--acc)}
+.sub{text-align:center;color:var(--mut);margin:0 0 16px;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.door{aspect-ratio:1;border:2px solid var(--acc);background:var(--card);color:var(--acc);border-radius:10px;font:bold 1.3rem Georgia,serif;cursor:pointer}
+.door.open{background:var(--acc);color:var(--bg)}
+.door.q:not(.open)::after{content:" ?";font-size:.9rem}
+.door:disabled{opacity:.35;cursor:not-allowed}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0}
+.box h2{margin:0 0 6px;font-size:1.1rem;color:var(--acc)}
+.box p{margin:0 0 8px}
+input,textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:55%}
+button.b{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--acc);color:var(--bg);margin:2px}
+button.g{background:none;border:1px solid var(--line);color:var(--fg)}
+button.g.on{border-color:var(--acc);background:var(--acc);color:var(--bg)}
+h3{margin:18px 0 8px;font-size:1rem}
+textarea{width:100%;box-sizing:border-box;min-height:130px}
+.sus{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.s{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.9rem;cursor:pointer}
+.s small{display:block;color:var(--mut)}
+.s.sel{border-color:var(--acc)}
+.msg{color:var(--acc);font-weight:bold}
+.tools{display:flex;gap:8px;justify-content:center;margin-top:20px}
+.tools button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:6px 10px;font:inherit;font-size:.8rem}
+#gear{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:30;background:none;border:0;font-size:1.3rem;opacity:.5;cursor:pointer}
+#adm{position:fixed;inset:0;z-index:40;overflow:auto;background:var(--bg)}
+#adm main{padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
+#adm input:not([type=password]),#adm select,#adm textarea{width:100%;box-sizing:border-box;margin:4px 0;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+</style></head><body>
+<button id="gear" title="Nastavení">⚙️</button>
+<div id="adm" hidden><main>
+<h2>Nastavení</h2>
+<div id="alock"><input id="acode" type="password" inputmode="numeric" placeholder="Kód" style="width:6em"> <button class="b" id="aok">OK</button> <button class="b g" id="aclose0">Zavřít</button></div>
+<div id="aform" hidden>
+<h3>Pravidla (jeden odstavec na řádek, **tučně**)</h3><textarea id="rl" rows="9"></textarea>
+<h3>Okénko</h3><select id="dsel"></select>
+<input id="dt" placeholder="Nadpis"><textarea id="dx" rows="5" placeholder="Text"></textarea>
+<input id="dq" placeholder="Otázka (prázdné = bez hádanky)"><input id="da" placeholder="Správné odpovědi, oddělené čárkou">
+<h3>Podezřelý</h3><select id="ssel"></select>
+<input id="sn" placeholder="Jméno"><input id="sr" placeholder="Role"><input id="sm" placeholder="Motiv"><input id="sa" placeholder="Alibi">
+<p><button class="b" id="asave">Uložit</button> <button class="b g" id="adef">Původní texty</button> <button class="b g" id="aclose">Zavřít</button></p><p class="msg" id="amsg"></p>
+</div></main></div>
+<main id="intro"><h1>Vražda v penzionu U Zlaté hvězdy</h1>
+<div class="box"><h2>Pravidla</h2>
+<div id="rules"></div>
+<input id="nm" placeholder="Jméno a příjmení" style="width:65%"> <button class="b" id="start">Začít</button><p class="msg" id="nmsg"></p></div></main>
+<main id="app" hidden>
+<h1>Vražda v penzionu U Zlaté hvězdy</h1>
+<p class="sub">Každý den nová stopa, některá dvířka skrývají hádanku. Vyšetřuj si v poznámkách u podezřelých.</p>
+<div class="grid" id="grid"></div>
+<div id="clue" class="box" hidden></div>
+<h3>Zápisník</h3>
+<textarea id="pad" placeholder="Sem si zapisuj důležité stopy. Zůstanou tu uložené."></textarea>
+<h3>Podezřelí (klepni pro složku)</h3>
+<div class="sus" id="sus"></div>
+<div id="file" class="box" hidden></div>
+<p class="sub" id="dbs"></p>
+<div class="tools"><button id="test">Testovací režim: odemknout vše</button><span id="tbox" hidden><input id="tcode" type="password" inputmode="numeric" placeholder="Kód" style="width:5em"> <button id="tok">OK</button></span><button id="reset">Začít znovu</button><span id="rbox" hidden><input id="rcode" type="password" inputmode="numeric" placeholder="Kód" style="width:5em"> <button id="rok">OK</button></span></div>
+</main>
+<script>
+var D=[
+["Nález těla","Ráno 1. prosince najde kuchařka majitele penzionu, pana Ambrože Hvězdu, mrtvého ve vinném sklípku. Sněhová bouře uzavřela silnici, vrah je tedy mezi lidmi v domě."],
+["Místo činu","U těla stojí hrnek svařáku. Doktor Soukup ráno pana Hvězdu prohlédl a odhaduje, že zemřel kolem půl jedné v noci."],
+["Osm podezřelých","V penzionu uvízlo osm lidí: kuchařka Markéta, účetní Dvořák, neteř Kamila, instruktor Bruno, paní Hrubá, správce Vilém, doktor Soukup a recepční Lucie. Jejich složky najdeš dole."],
+["Lístek","V kapse zesnulého je lístek: „Zítra u snídaně vám řeknu pravdu. A. H.“ Písmo ale nepatří panu Hvězdovi a papír je z penzionu, někdo mu lístek podstrčil. Zdá se, že každý v domě měl co skrývat."],
+["Svařák","Markéta uvařila svařák v deset večer a pili z něj všichni. Jed se tedy musel dostat do hrnku pana Hvězdy až později."],
+["Klíč","Klíč od sklípku zůstal v zámku zevnitř. Pan Hvězda tam šel sám, nejspíš na schůzku."],
+["Kroky v hale","Dvořák tvrdí, že slyšel kolem půlnoci v hale kroky a ucítil vůni růží."],
+["Kolik jich je?","Správně. Sníh zavalil silnici, nikdo neodešel. Dvořák přiznává, že v účtech chybí peníze, a ukazuje na Lucii.","Kolik lidí je podezřelých? (viz 3. prosince) Odpověz číslem nebo slovem.",["8","osm"]],
+["Bruno","Bruno tvrdí, že celou noc jezdil s rolbou. GPS ale ukazuje, že stála od 23:40 do 0:50."],
+["Kamila","Kamila prý telefonovala s rodiči do jedné. Rodiče říkají, že hovor skončil dřív, ale přesný čas si nepamatují."],
+["Jed","Laboratoř potvrzuje, že jed pochází z tisu. Vánoční věnec v hale je z tisových větví a jedna větev chybí."],
+["Z jaké rostliny?","Správně, z tisu. Doktor Soukup tvrdí, že celou noc hlídal u postele paní Hrubou, která měla horečku. Ona to potvrzuje.","Z jaké rostliny pochází jed? (viz 11. prosince) Stačí jedno slovo.",["tis"]],
+["Otisky","Na schodech do sklípku jsou vlhké otisky malé ženské boty, velikost kolem 37."],
+["Vilém","Vilém říká, že byl celou noc zavřený v kotelně. Na jeho bundě je ale skvrna od červeného vína."],
+["Spálená kniha","Lucie přiznává, že účetní knihu spálila, protože si půjčovala peníze z pokladny. S vraždou prý nemá nic společného. O půlnoci tedy byla v hale, což vysvětluje kroky i vůni růží."],
+["Čas smrti","Vilém se zlomí a přizná, že kolem 23:50 si šel do sklípku pro láhev a pana Hvězdu našel už mrtvého. Ze strachu utekl. Soukupův odhad tedy zřejmě nesedí.","V kolik hodin doktor odhadl smrt? (viz 2. prosince) Napiš čas třeba ve tvaru 3:45.",["0:30","00:30","puljedne"]],
+["Fotografie","V peněžence zesnulého je stará fotka mladého páru před penzionem. Na rubu stojí: „Hrubých penzion, 1994“."],
+["Zamilovaní","Bruno s Kamilou přiznávají tajný vztah. O půlnoci se potají sešli ve stodole, Kamila proto hovor ukončila dřív."],
+["Berle","Správce si všiml, že berle paní Hrubé nejsou stejně vysoké."],
+["Rok na fotce","Správně. Pan Hvězda v roce 1994 koupil penzion v dražbě od Hrubých, kteří přišli o všechno. Paní Hrubá se sem letos vrátila poprvé po třiceti letech.","Který rok je na fotce z 17. prosince? Napiš čtyřmístné číslo.",["1994"]],
+["Soukup","Soukup si vzpomíná, že kolem půl dvanácté náhle usnul a vzbudil se až po druhé s bolestí hlavy. Čaj, který mu paní Hrubá nalila, byl hořký."],
+["Sedativum","Šálek po Soukupově čaji obsahoval stopy silného sedativa. Lékárnička penzionu je v pořádku, někdo ho tedy přinesl s sebou."],
+["Bez berlí","Markéta ráno viděla paní Hrubou odcházet do jídelny bez berlí. Když si všimla, že ji někdo sleduje, rychle se o ně opřela."],
+["Rozuzlení","Vrahyní je paní Hrubá! Po třiceti letech se vrátila pomstít rodinu. Soukupovi dala do čaje sedativum, aby měla alibi i volné ruce. Pak sešla do sklípku, kde panu Hvězdovi do hrnku přidala tis, a vrátila se k předstírané slabosti. Podstrčený lístek měl rozptýlit podezření mezi všechny, kdo něco skrývali. Lucie, Bruno i Vilém lhali jen kvůli vlastním tajemstvím. Příjemné svátky!","Kdo je vrah? Napiš jméno podezřelého. Odpovědět jde jen jednou.",["hruba","hrubova","panihruba"]]
+];
+var S=[
+["marketa","Markéta","kuchařka","Dostala výpověď.","Do půlnoci pekla štoly s pomocnicí."],
+["dvorak","Dvořák","účetní","Vedl účty, kde chyběly peníze.","Spal a jeho chrápání slyšelo celé patro."],
+["kamila","Kamila","neteř","Dědička penzionu.","Videohovor s rodiči do jedné."],
+["bruno","Bruno","instruktor","Majitel mu zakázal vztah s Kamilou.","Celou noc na svahu s rolbou."],
+["hruba","paní Hrubá","hostka","V penzionu poprvé po letech.","Měla horečku, hlídal ji doktor. Chodí o berlích."],
+["vilem","Vilém","správce","Spor o plat.","Celou noc v kotelně."],
+["soukup","doktor Soukup","lékař","Dlužil panu Hvězdovi peníze.","Hlídal paní Hrubou do rána."],
+["lucie","Lucie","recepční","Brala peníze z pokladny.","Od 23:00 spala v pokoji."]];
+var K="advent-v2",st={o:[],n:{},t:""},test=false,now=new Date(),sel=null;
+var DB="https://advent-cec5a-default-rtdb.europe-west1.firebasedatabase.app";
+var who="",online=false,tm=null;
+function key(n){return n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function save(){try{localStorage.setItem(K+"-"+who,JSON.stringify(st))}catch(e){}
+ if(online){clearTimeout(tm);tm=setTimeout(function(){fetch(DB+"/players/"+who+".json",{method:"PUT",body:JSON.stringify(JSON.stringify(st))}).then(function(x){if(!x.ok)document.getElementById("dbs").textContent="Zápis do databáze selhal (chyba "+x.status+")."}).catch(function(e){document.getElementById("dbs").textContent="Zápis do databáze selhal ("+e.message+")."})},800)}}
+function ok(d){return test||(now.getMonth()==11&&now.getDate()>=d)}
+function has(d){return st.o.indexOf(d)>-1}
+function today(){return now.getMonth()==11?Math.min(now.getDate(),24):0}
+function vis(d){return test||d==today()||(D[d-1][2]&&!has(d)&&d<today())}
+function norm(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s]/g,"").replace(/[.,]/g,":")}
+function draw(){
+ var g=document.getElementById("grid");g.innerHTML="";
+ for(var d=1;d<=24;d++)(function(d){if(!vis(d))return;var b=document.createElement("button");b.className="door"+(has(d)?" open":"")+(D[d-1][2]?" q":"");b.textContent=d;b.disabled=!ok(d)||(has(d)&&d!=Math.max.apply(null,st.o));b.onclick=function(){show(d)};g.appendChild(b)})(d);
+ var s=document.getElementById("sus");s.innerHTML="";
+ S.forEach(function(p){var e=document.createElement("div");e.className="s"+(sel==p[0]?" sel":"");var m={q:"❓",s:"🔴",n:"✅"}[st.n[p[0]]]||"";e.innerHTML="<b>"+p[1]+" "+m+"</b><small>"+p[2]+"</small>";e.onclick=function(){sel=p[0];file();draw()};s.appendChild(e)})
+}
+function show(d){
+ var c=document.getElementById("clue"),x=D[d-1];c.hidden=false;
+ if(x[2]&&!has(d)&&!(d==24&&st.acc)){
+  c.innerHTML="<h2>"+d+". prosince: hádanka</h2><p>"+x[2]+"</p><input id=a placeholder='Odpověď'> <button class=b id=go>Odpovědět</button><p class=msg id=m></p>";
+  document.getElementById("go").onclick=function(){
+   var v=norm(document.getElementById("a").value);
+   if(d==24&&v.length>2){st.acc=v;st.o.push(d);save();show(d);draw();return}
+   if(x[3].some(function(a){return norm(a)==v})){st.o.push(d);save();show(d);draw()}
+   else document.getElementById("m").textContent="To nesedí. Zkus to znovu a podívej se na dřívější stopy."}
+ }else{
+  if(!has(d)){st.o.push(d);save()}
+  c.innerHTML="<h2>"+d+". prosince: "+x[0]+"</h2><p>"+(d==24?(killer()?"Máš pravdu! ":"Bohužel to není ono. "):"")+x[1]+"</p>";
+ }
+ draw();c.scrollIntoView({behavior:"smooth",block:"nearest"})
+}
+function file(){
+ var f=document.getElementById("file"),p=S.filter(function(a){return a[0]==sel})[0];if(!p){f.hidden=true;return}
+ f.hidden=false;
+ var h="<h2>"+p[1]+"</h2><p><b>Motiv:</b> "+p[3]+"</p><p><b>Alibi:</b> "+p[4]+"</p><p>Moje poznámka:</p>";
+ [["q","❓ nevím"],["s","🔴 podezřelý"],["n","✅ nevinný"]].forEach(function(o){h+="<button class='b g"+(st.n[sel]==o[0]?" on":"")+"' data-n="+o[0]+">"+o[1]+"</button>"});
+ 
+ if(!has(24)){if(st.acc){var q=S.filter(function(a){return a[0]==st.acc})[0];h+="<p class=msg>Tvůj tip na vraha: "+(q?q[1]:st.acc)+". Výsledek se dozvíš 24. prosince.</p>"}else if(today()<24||test)h+="<p><button class=b id=acc>Obvinit "+p[1]+"</button><br><small>Obvinit můžeš jen jednou, nejpozději do 23. prosince.</small></p>"}
+ f.innerHTML=h;
+ var ab=document.getElementById("acc");
+ if(ab)ab.onclick=function(){if(!ab.dataset.s){ab.dataset.s=1;ab.textContent="Opravdu? Klepni znovu, jde to jen jednou";return}st.acc=sel;save();file()};
+ f.querySelectorAll("[data-n]").forEach(function(b){b.onclick=function(){st.n[sel]=b.dataset.n;save();file();draw()}});
+}
+document.getElementById("test").onclick=function(){if(test){test=false;this.textContent="Testovací režim: odemknout vše";draw();return}document.getElementById("tbox").hidden=false;document.getElementById("tcode").focus()};
+document.getElementById("tok").onclick=function(){var c=document.getElementById("tcode");if(c.value=="6556"){test=true;document.getElementById("test").textContent="Testovací režim: zapnuto";document.getElementById("tbox").hidden=true;draw()}c.value=""};
+var doReset=function(){st={o:[],n:{},t:""};save();sel=null;document.getElementById("pad").value="";document.getElementById("clue").hidden=true;file();draw()};
+document.getElementById("reset").onclick=function(){document.getElementById("rbox").hidden=false;document.getElementById("rcode").focus()};
+document.getElementById("rok").onclick=function(){var c=document.getElementById("rcode");if(c.value=="6556"){doReset();document.getElementById("rbox").hidden=true}c.value=""};
+var pad=document.getElementById("pad");pad.oninput=function(){st.t=pad.value;save()};
+function $(i){return document.getElementById(i)}
+var R=["Osm lidí uvízlo v zasněženém penzionu a jeden z nich je vrah. Každý den otevři jedno okénko a získáš novou stopu.", "Některá okénka skrývají hádanku. Odpověď najdeš v dřívějších stopách.", "Vždy se zobrazí jen dnešní okénko. Starší okénka už znovu otevřít nejdou, takže si důležité zapisuj do zápisníku. Výjimkou jsou hádanky, které zůstanou, dokud je nevyřešíš.", "U podezřelých si můžeš dělat poznámky a také tam můžeš obvinit vraha, a to jen jednou a nejpozději do 23. prosince. Pokud to neuděláš, čeká tě otázka na vraha u okénka 24. prosince.", "**Kdo mi pošle fotku se správným řešením, má u mě drobnost.**", "Zadej celé jméno. Když ho napíšeš stejně na jiném zařízení, najdeš tam svůj postup i zápisník."];
+var DEF_D=JSON.parse(JSON.stringify(D)),DEF_S=JSON.parse(JSON.stringify(S)),DEF_R=R.slice(),cd=0,cs=0;
+function renderRules(){var c=$("rules");c.innerHTML="";R.forEach(function(t){var p=document.createElement("p");if(t.length>4&&t.indexOf("**")==0&&t.lastIndexOf("**")==t.length-2){var b=document.createElement("b");b.textContent=t.slice(2,-2);p.appendChild(b)}else p.textContent=t;c.appendChild(p)})}
+renderRules();
+var cp=(async function(){try{var rs=await fetch(DB+"/players/_obsah.json");if(rs.ok){var v=await rs.json();if(v){var c=JSON.parse(v);if(c.D&&c.D.length==24)D=c.D;if(c.S&&c.S.length==8)S=c.S;if(c.R&&c.R.length)R=c.R}}}catch(e){}renderRules()})();
+function killer(){var q=S.filter(function(a){return a[0]==st.acc})[0],ids=[st.acc];if(q)ids.push(q[1]);return D[23][3].some(function(a){return ids.some(function(i){return norm(a)==norm(i)})})}
+function fillSel(el,arr,f){el.innerHTML="";arr.forEach(function(x,i){var o=document.createElement("option");o.value=i;o.textContent=f(x,i);el.appendChild(o)})}
+function loadDay(){var x=D[cd];$("dt").value=x[0];$("dx").value=x[1];$("dq").value=x[2]||"";$("da").value=(x[3]||[]).join(", ")}
+function storeDay(){var q=$("dq").value.trim(),a=$("da").value.split(",").map(function(v){return v.trim()}).filter(Boolean);if(cd==23&&(!q||!a.length)){q=DEF_D[23][2];a=DEF_D[23][3]}D[cd]=[$("dt").value,$("dx").value].concat(q?[q,a]:[])}
+function loadSus(){var x=S[cs];$("sn").value=x[1];$("sr").value=x[2];$("sm").value=x[3];$("sa").value=x[4]}
+function storeSus(){S[cs]=[S[cs][0],$("sn").value,$("sr").value,$("sm").value,$("sa").value]}
+function fillAdmin(){$("rl").value=R.join("\n");cd=0;cs=0;fillSel($("dsel"),D,function(x,i){return (i+1)+". prosince: "+x[0]});fillSel($("ssel"),S,function(x){return x[1]});loadDay();loadSus()}
+$("dsel").onchange=function(){storeDay();cd=+$("dsel").value;loadDay()};
+$("ssel").onchange=function(){storeSus();cs=+$("ssel").value;loadSus()};
+$("gear").onclick=function(){$("adm").hidden=false;$("alock").hidden=false;$("aform").hidden=true;$("acode").value=""};
+$("aok").onclick=function(){if($("acode").value=="6556"){$("alock").hidden=true;$("aform").hidden=false;fillAdmin()}$("acode").value=""};
+$("aclose0").onclick=$("aclose").onclick=function(){$("adm").hidden=true};
+$("asave").onclick=function(){storeDay();storeSus();R=$("rl").value.split("\n").map(function(v){return v.trim()}).filter(Boolean);
+ var m=$("amsg"),body=JSON.stringify(JSON.stringify({D:D,S:S,R:R}));
+ if(body.length>19000){m.textContent="Texty jsou moc dlouhé ("+body.length+" znaků z 19000). Zkrať je.";return}
+ m.textContent="Ukládám…";
+ fetch(DB+"/players/_obsah.json",{method:"PUT",body:body}).then(function(x){m.textContent=x.ok?"Uloženo. Hráči uvidí změny po obnovení stránky.":"Uložení selhalo (chyba "+x.status+")."}).catch(function(e){m.textContent="Uložení selhalo ("+e.message+")."});
+ renderRules();draw()};
+$("adef").onclick=function(){var m=$("amsg");D=JSON.parse(JSON.stringify(DEF_D));S=JSON.parse(JSON.stringify(DEF_S));R=DEF_R.slice();
+ fetch(DB+"/players/_obsah.json",{method:"DELETE"}).then(function(x){m.textContent=x.ok?"Vrácené původní texty.":"Chyba "+x.status}).catch(function(e){m.textContent="Chyba ("+e.message+")."});
+ renderRules();fillAdmin();draw()};
+var nm=document.getElementById("nm");try{nm.value=localStorage.getItem(K+"-last")||""}catch(e){}
+document.getElementById("start").onclick=async function(){
+ var n=nm.value.trim(),k=key(n),m=document.getElementById("nmsg");
+ if(n.split(/\s+/).length<2||k.length<4){m.textContent="Napiš prosím jméno i příjmení.";return}
+ who=k;m.textContent="Načítám…";await cp;
+ try{localStorage.setItem(K+"-last",n);st=JSON.parse(localStorage.getItem(K+"-"+who))||st}catch(e){}
+ var ds=document.getElementById("dbs");
+ try{var rs=await fetch(DB+"/players/"+who+".json");if(rs.ok){online=true;var v=await rs.json();if(v)st=JSON.parse(v);ds.textContent="Online ukládání: zapnuto"}else ds.textContent="Online ukládání nefunguje (chyba "+rs.status+"). Postup se ukládá jen v tomto zařízení."}catch(e){ds.textContent="Online ukládání nefunguje ("+e.message+"). Postup se ukládá jen v tomto zařízení."}
+ st.o=st.o||[];st.n=st.n||{};pad.value=st.t||"";
+ document.getElementById("intro").hidden=true;document.getElementById("app").hidden=false;
+ draw();file();save();
+};
+</script></body></html>
